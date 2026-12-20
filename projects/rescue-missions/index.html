@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rescue Missions | Aniket Bhosale</title>
+<meta name="description" content="Lose your phone and you lose the keys that prove who you are. Rescue Missions gets them back from people you trust, without any company ever holding them.">
+<meta name="theme-color" content="#1F2BD1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/project.css">
+<style>.secret{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:22px}.secret input{flex:1 1 260px;font:inherit;font-size:18px;padding:12px 14px;border-radius:4px;border:0;background:#fff;color:var(--ink)}.team{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.r{appearance:none;border:2px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:6px;padding:14px 12px;text-align:left;cursor:pointer;font:inherit}.r b{display:block;font-size:17px}.r .sh{display:block;font-size:12px;opacity:.75;margin-top:6px;word-break:break-all;min-height:3em}.r .st{display:block;font-size:13px;margin-top:8px}.r.on{border-color:#FFE14A;background:rgba(255,225,74,.12)}.r.lost{opacity:.4;border-style:dashed}.result{margin-top:22px;padding:18px;border-radius:6px;background:rgba(0,0,0,.18)}.result .big-readout{font-size:clamp(28px,3.4vw,48px);word-break:break-word}@media(max-width:820px){.team{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../../">Aniket Bhosale</a><a href="../../#stack">All work</a></div>
+  <header class="title">
+    <p class="kicker">Allthenticate, 2025 to 2026. Patent application filed.</p>
+    <h1>Rescue Missions</h1>
+    <p class="lede">Lose your phone and you lose the keys that prove who you are. Rescue Missions gets them back from people you trust, without any company ever holding them.</p>
+  </header>
+  <section class="demo" aria-label="Interactive demo">
+    <h2>Try it</h2>
+    <p class="how">Type a secret. It is split into 5 shares, one per rescuer; any 3 rebuild it and any 2 reveal nothing. Tap rescuers to have them approve, or to mark their phone lost.</p>
+    <div class="secret"><input id="sec" value="my-account-private-key" maxlength="40" aria-label="Secret to protect"><button class="btn" id="split">Split among 5 rescuers</button></div>
+    <div class="team" id="team"></div>
+    <div class="result" role="status" aria-live="polite"><div class="small" id="msg"></div><div class="big-readout" id="out">&nbsp;</div></div>
+  </section>
+  <section class="story">
+    <div>
+      <h2>How it works</h2>
+      <p>Shamir's secret sharing hides a secret as the y-intercept of a random polynomial. With a threshold of 3, the polynomial has degree 2: any 3 points on it fix the curve and its intercept, while 2 points fit infinitely many curves, so they reveal nothing at all.</p>
+      <p>This page does it for real, byte by byte over the finite field GF(256), in your browser. Each share is a point on 22 or so different polynomials, one per byte of the secret.</p>
+      <p>In the product, each share is sealed to a rescuer's own key, every message between phones is signed, and a rescue needs approvals from enough of your team. No server can rebuild your key on its own.</p>
+    </div>
+    <div>
+      <h2>What I built</h2>
+      <ul class="facts">
+        <li>Co-invented the scheme; <strong>US patent application filed</strong> (2025).</li>
+        <li><strong>Shipped publicly</strong> as Rescue Missions in June 2025; I led it end to end, from first screens in January 2025.</li>
+        <li>Verifiable shares sealed to each rescuer's key, signed phone-to-phone messages, rescue teams per email.</li>
+        <li>An end-to-end rescue test runs on <strong>real phones</strong> in CI.</li>
+      </ul>
+    </div>
+  </section>
+  <nav class="next" aria-label="More projects">
+    <a href="../proximity-unlock/"><span>Previous</span>Proximity unlock</a>
+    <a href="../passkeys/" style="text-align:right"><span>Next</span>Passkeys and FIDO2</a>
+  </nav>
+</div>
+<script>
+(()=>{
+// GF(256) arithmetic, polynomial 0x11b, generator 3
+const EXP=new Uint8Array(512),LOG=new Uint8Array(256);let v=1;for(let i=0;i<255;i++){EXP[i]=v;LOG[v]=i;v^=(v<<1)^((v&0x80)?0x11b:0);v&=0xff;}
+// above uses x*3 = x*2 ^ x
+for(let i=255;i<512;i++)EXP[i]=EXP[i-255];
+const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0, div=(a,b)=>a?EXP[(LOG[a]+255-LOG[b])%255]:0;
+const K=3,Nn=5,names=['Mom','Priya','Sam','Leo','Ana'];
+let shares=[],state=[];
+function split(bytes){const sh=Array.from({length:Nn},(_,i)=>({x:i+1,y:new Uint8Array(bytes.length)}));
+ bytes.forEach((s,j)=>{const c=[s,...crypto.getRandomValues(new Uint8Array(K-1))];sh.forEach(p=>{let y=0,xp=1;for(const a of c){y^=mul(a,xp);xp=mul(xp,p.x);}p.y[j]=y;});});return sh;}
+function combine(pts){const n=pts[0].y.length,out=new Uint8Array(n);for(let j=0;j<n;j++){let s=0;pts.forEach((pi,i)=>{let num=1,den=1;pts.forEach((pk,k)=>{if(k!==i){num=mul(num,pk.x);den=mul(den,pk.x^pi.x);}});s^=mul(pi.y[j],div(num,den));});out[j]=s;}return out;}
+const hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
+const team=document.getElementById('team'),msg=document.getElementById('msg'),out=document.getElementById('out');
+function render(){team.innerHTML='';shares.forEach((p,i)=>{const b=document.createElement('button');const st=state[i];b.className='r'+(st==='on'?' on':'')+(st==='lost'?' lost':'');
+ b.innerHTML='<b>'+names[i]+'</b><span class="sh">share '+p.x+': '+hex(p.y).slice(0,24)+'\u2026</span><span class="st">'+(st==='on'?'Approved':st==='lost'?'Phone lost':'Waiting')+'</span>';
+ b.onclick=()=>{state[i]=st==='idle'?'on':st==='on'?'lost':'idle';render();};team.appendChild(b);});
+ const got=shares.filter((_,i)=>state[i]==='on');
+ if(got.length>=K){const s=new TextDecoder().decode(combine(got.slice(0,K)));msg.textContent=got.length+' of 5 approved: rebuilt from shares '+got.slice(0,K).map(p=>p.x).join(', ')+'.';out.textContent=s;}
+ else if(got.length){const guess=combine(got.length===1?[got[0]]:got);msg.textContent=got.length+' of 5 approved. Not enough: what '+got.length+' share'+(got.length>1?'s':'')+' give is noise.';out.textContent=[...guess].map(b=>b>32&&b<127?String.fromCharCode(b):'\u00b7').join('');}
+ else {msg.textContent='Tap rescuers to approve. Tap again to mark a phone lost.';out.innerHTML='&nbsp;';}}
+function go(){const bytes=new TextEncoder().encode(document.getElementById('sec').value||'secret');shares=split(bytes);state=shares.map(()=>'idle');render();}
+document.getElementById('split').onclick=go;go();
+})();
+</script>
+</body>
+</html>

@@ -59,6 +59,8 @@
   .layer p + p { margin-top: 6px; font-size: 16px; opacity: 0.68; }
   .layer:hover, .layer:focus-within { background: var(--cobalt); color: #fff; }
   .layer:hover h3, .layer:focus-within h3 { color: var(--signal); }
+  .layer p + p .go, .go { display: inline-block; margin: 10px 18px 0 0; font-size: 16px; font-weight: 700; opacity: 1; text-decoration: none; background: linear-gradient(var(--signal), var(--signal)) 0 100% / 100% 3px no-repeat; padding-bottom: 2px; }
+  .layer p:has(.go) { opacity: 1; }
 
   /* ---------- Talks / resume / contact ---------- */
   .trio { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 0; border-bottom: 3px solid var(--ink); }
@@ -129,12 +131,12 @@
   <div class="wrap" id="stack">
     <div class="section-head">
       <h2>Top to bottom</h2>
-      <p>Every layer below is something I built and shipped.</p>
+      <p>Every layer below is something I built and shipped. Most have a demo you can try.</p>
     </div>
 
     <div class="layer" tabindex="0">
       <h3>Agents</h3>
-      <div><p>Mission Control, my own workstation for running many Claude Code agents in parallel.</p><p>Rust daemon, voice control, a self-retraining intent model. It took my merged output up about ten times.</p></div>
+      <div><p>Mission Control, my own workstation for running many Claude Code agents in parallel.</p><p>Rust daemon, voice control, a self-retraining intent model. It took my merged output up about ten times.</p><p><a class="go" href="projects/mission-control/">Try the agent board</a></p></div>
     </div>
     <div class="layer" tabindex="0">
       <h3>Backend</h3>
@@ -142,11 +144,11 @@
     </div>
     <div class="layer" tabindex="0">
       <h3>Apps</h3>
-      <div><p>The Allthenticate app for iOS and Android, used by about 10,000 people, and a desktop agent for Windows, macOS and Linux.</p><p>Flutter, with custom Dart isolate entrypoints and a type-safe RPC code generator.</p></div>
+      <div><p>The Allthenticate app for iOS and Android, used by about 10,000 people, and a desktop agent for Windows, macOS and Linux.</p><p>Flutter, with custom Dart isolate entrypoints and a type-safe RPC code generator.</p><p><a class="go" href="projects/dart-isolates/">Freeze an app, then don't</a></p></div>
     </div>
     <div class="layer" tabindex="0">
       <h3>Security</h3>
-      <div><p>A FIDO2 authenticator that passes Google's CTAP2 conformance tests, passkeys, and SSH keys served from a phone.</p><p>Rescue Missions: account recovery built on Shamir secret sharing. Patent application filed.</p></div>
+      <div><p>A FIDO2 authenticator that passes Google's CTAP2 conformance tests, passkeys, and SSH keys served from a phone.</p><p>Rescue Missions: account recovery built on Shamir secret sharing. Patent application filed.</p><p><a class="go" href="projects/passkeys/">Sign in with a real passkey</a> <a class="go" href="projects/rescue-missions/">Split a secret among rescuers</a></p></div>
     </div>
     <div class="layer" tabindex="0">
       <h3>Drivers</h3>
@@ -154,7 +156,7 @@
     </div>
     <div class="layer" tabindex="0">
       <h3>Radio</h3>
-      <div><p>The Kalman filter you just played with. It cut signal noise by about 83%, so a phone can tell when you walk up to your computer.</p></div>
+      <div><p>The Kalman filter you just played with. It cut signal noise by about 83%, so a phone can tell when you walk up to your computer.</p><p><a class="go" href="projects/proximity-unlock/">Tune the filter yourself</a></p></div>
     </div>
     <div class="layer" tabindex="0">
       <h3>Sensors</h3>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proximity unlock | Aniket Bhosale</title>
+<meta name="description" content="Walk up to your computer and it unlocks; walk away and it locks. That only works if a phone can judge distance from a Bluetooth signal that jumps around wildly.">
+<meta name="theme-color" content="#1F2BD1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/project.css">
+<style>.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 28px;margin-top:18px}.ctl label{display:block;font-size:15px;color:var(--haze)}.ctl input{width:100%;accent-color:#FFE14A}.status{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-top:14px}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../../">Aniket Bhosale</a><a href="../../#stack">All work</a></div>
+  <header class="title">
+    <p class="kicker">Allthenticate, 2025</p>
+    <h1>Proximity unlock</h1>
+    <p class="lede">Walk up to your computer and it unlocks; walk away and it locks. That only works if a phone can judge distance from a Bluetooth signal that jumps around wildly.</p>
+  </header>
+  <section class="demo" aria-label="Interactive demo">
+    <h2>Try it</h2>
+    <p class="how">Slide the phone toward the computer. The white line is the raw signal; yellow is my Kalman filter. Tune the filter below and watch the trade-off between smooth and responsive.</p>
+    <canvas id="cv" height="360" aria-label="Signal chart"></canvas>
+    <div class="status"><div id="state" class="small" role="status" aria-live="polite"></div><div class="big-readout" id="val">&minus;90</div></div>
+    <div class="ctl">
+      <div><label for="dist">Phone distance from computer: <span id="distv">6.0</span> m</label><input id="dist" type="range" min="0.3" max="10" step="0.1" value="6"></div>
+      <div><label for="q">Trust in change (Q): <span id="qv">0.08</span></label><input id="q" type="range" min="0.005" max="2" step="0.005" value="0.08"></div>
+      <div><label for="r">Measurement noise (R): <span id="rv">18</span></label><input id="r" type="range" min="1" max="60" step="1" value="18"></div>
+    </div>
+  </section>
+  <section class="story">
+    <div>
+      <h2>How it works</h2>
+      <p>Bluetooth signal strength (RSSI) is a poor ruler. Bodies, walls and the phone's own orientation make a single reading swing by 10 dB or more, so acting on raw readings locks people out while they sit at their desk.</p>
+      <p>A Kalman filter keeps a running estimate and a measure of how sure it is. Each new reading nudges the estimate by an amount that depends on how noisy readings are (R) against how fast the true value can change (Q). Low Q and high R give a calm line that lags; high Q and low R react fast but jitter.</p>
+      <p>The unlock decision then runs on the filtered value with a threshold, plus extra signals such as the phone's step count, so a single bad reading never locks or unlocks anything.</p>
+    </div>
+    <div>
+      <h2>What I built</h2>
+      <ul class="facts">
+        <li><strong>About 83% less variance</strong> in RSSI after filtering, in production.</li>
+        <li>Made deployments possible that helped close <strong>mid-six-figure</strong> enterprise contracts.</li>
+        <li>Tuned per device, with step-count checks so walking away locks reliably.</li>
+        <li>Runs inside the Flutter app on iOS and Android.</li>
+      </ul>
+    </div>
+  </section>
+  <nav class="next" aria-label="More projects">
+    <a href="../mission-control/"><span>Previous</span>Mission Control</a>
+    <a href="../rescue-missions/" style="text-align:right"><span>Next</span>Rescue Missions</a>
+  </nav>
+</div>
+<script>
+(()=>{
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const dist=document.getElementById('dist'),q=document.getElementById('q'),r=document.getElementById('r');
+const val=document.getElementById('val'),state=document.getElementById('state');
+const N=300,raw=[],flt=[];let x=-90,P=10;
+function g(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function truth(){const d=+dist.value;return -45-10*2.2*Math.log10(d/0.3);}
+function step(){const Q=+q.value,R=+r.value;const z=truth()+g()*6.5+(Math.random()<0.04?-14*Math.random():0);P+=Q;const K=P/(P+R);x+=K*(z-x);P*=1-K;raw.push(z);flt.push(x);if(raw.length>N){raw.shift();flt.shift();}}
+for(let i=0;i<N;i++)step();
+function size(){const w=cv.clientWidth;cv.width=w*devicePixelRatio;cv.height=360*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
+size();addEventListener('resize',size);
+const Y=v=>20+(1-(v+100)/60)*320;
+function draw(){const W=cv.clientWidth;ctx.clearRect(0,0,W,360);ctx.strokeStyle='rgba(255,255,255,.1)';for(const v of[-90,-75,-60,-45]){ctx.beginPath();ctx.moveTo(0,Y(v));ctx.lineTo(W,Y(v));ctx.stroke();}
+ctx.setLineDash([6,8]);ctx.strokeStyle='rgba(255,225,74,.5)';ctx.beginPath();ctx.moveTo(0,Y(-60));ctx.lineTo(W,Y(-60));ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle='rgba(255,225,74,.8)';ctx.font='500 12px Archivo,sans-serif';ctx.textAlign='right';ctx.fillText('unlock at \u221260 dBm',W-8,Y(-60)-8);ctx.textAlign='left';
+const dx=W/(N-1);ctx.lineWidth=1.5;ctx.strokeStyle='rgba(255,255,255,.4)';ctx.beginPath();raw.forEach((v,i)=>i?ctx.lineTo(i*dx,Y(v)):ctx.moveTo(0,Y(v)));ctx.stroke();
+ctx.lineWidth=4;ctx.strokeStyle='#FFE14A';ctx.beginPath();flt.forEach((v,i)=>i?ctx.lineTo(i*dx,Y(v)):ctx.moveTo(0,Y(v)));ctx.stroke();}
+function ui(){document.getElementById('distv').textContent=(+dist.value).toFixed(1);document.getElementById('qv').textContent=(+q.value).toFixed(3);document.getElementById('rv').textContent=r.value;
+val.textContent='\u2212'+Math.abs(Math.round(x));const rawFlips=raw.slice(-60).reduce((n,v,i,a)=>n+(i&&((v>-60)!==(a[i-1]>-60))?1:0),0);
+state.innerHTML=(x>-60?'<strong style="color:#FFE14A">Unlocked.</strong>':'<strong>Locked.</strong>')+' In the last 2 seconds the raw signal crossed the threshold '+rawFlips+' times; the filter decided once.';}
+let last=performance.now(),acc=0;function loop(t){acc+=t-last;last=t;while(acc>33){step();acc-=33;}draw();ui();requestAnimationFrame(loop);}requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

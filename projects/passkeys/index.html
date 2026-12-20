@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passkeys and FIDO2 | Aniket Bhosale</title>
+<meta name="description" content="As an intern I built a FIDO2 authenticator inside a phone app and kept at it until it passed Google's CTAP2 conformance tests. It now backs passkeys on iOS and Android and SSH keys on three desktop systems.">
+<meta name="theme-color" content="#1F2BD1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/project.css">
+<style>.lanes{display:grid;grid-template-columns:1fr 1fr;gap:16px}.lane{background:rgba(0,0,0,.18);border-radius:6px;padding:16px;min-height:220px}.lane h3{margin:0 0 10px;font-size:18px}.log{list-style:none;margin:0;padding:0;font-size:14px}.log li{padding:7px 0;border-top:1px solid rgba(255,255,255,.14)}.log li b{color:#FFE14A;font-weight:700}.log .bad{color:#ff9a8a}.ctrl{margin-top:18px}@media(max-width:820px){.lanes{grid-template-columns:1fr}}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../../">Aniket Bhosale</a><a href="../../#stack">All work</a></div>
+  <header class="title">
+    <p class="kicker">Allthenticate, 2023 to 2026</p>
+    <h1>Passkeys and FIDO2</h1>
+    <p class="lede">As an intern I built a FIDO2 authenticator inside a phone app and kept at it until it passed Google's CTAP2 conformance tests. It now backs passkeys on iOS and Android and SSH keys on three desktop systems.</p>
+  </header>
+  <section class="demo" aria-label="Interactive demo">
+    <h2>Try it</h2>
+    <p class="how">This uses your browser's real cryptography (P-256 ECDSA, the curve passkeys use). Register to make a key pair on the "phone"; only the public key goes to the website. Then sign in, and try it from a look-alike phishing site.</p>
+    <div class="lanes">
+      <div class="lane"><h3>Your phone (authenticator)</h3><ul class="log" id="phone"></ul></div>
+      <div class="lane"><h3>The website (relying party)</h3><ul class="log" id="site"></ul></div>
+    </div>
+    <div class="row ctrl"><button class="btn" id="reg">1. Register a passkey</button><button class="btn" id="login" disabled>2. Sign in at example.com</button><button class="btn ghost" id="phish" disabled>3. Sign in at examp1e.com</button><button class="btn ghost" id="reset">Start over</button></div>
+  </section>
+  <section class="story">
+    <div>
+      <h2>How it works</h2>
+      <p>A passkey is a key pair. The private key never leaves the authenticator; the website stores only the public key. To sign in, the site sends a random challenge and the authenticator signs it together with the site's origin.</p>
+      <p>That origin is the reason passkeys resist phishing. A look-alike site can relay the challenge, but the signature covers the origin the authenticator actually saw, so the real site rejects it. There is no password or code for anyone to steal.</p>
+      <p>CTAP2 is the protocol between authenticator and client. Getting registration, assertion, PIN handling and extensions exactly right is what Google's conformance tests check.</p>
+    </div>
+    <div>
+      <h2>What I built</h2>
+      <ul class="facts">
+        <li>Built the <strong>FIDO2/CTAP2 authenticator</strong> as an intern in 2023: registration, assertion, credential selection.</li>
+        <li><strong>Passed Google's CTAP2 conformance tests.</strong></li>
+        <li>Added clientPIN, hmac-secret, credProtect and credential management (2024).</li>
+        <li><strong>Hardware-bound passkeys</strong> via iOS and Android credential providers, plus SSH security keys served from the phone to Linux, macOS and Windows.</li>
+      </ul>
+    </div>
+  </section>
+  <nav class="next" aria-label="More projects">
+    <a href="../rescue-missions/"><span>Previous</span>Rescue Missions</a>
+    <a href="../dart-isolates/" style="text-align:right"><span>Next</span>Dart isolates</a>
+  </nav>
+</div>
+<script>
+(()=>{
+const enc=new TextEncoder(),b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))).replace(/=+$/,'');
+const P=document.getElementById('phone'),S=document.getElementById('site');
+const add=(el,h)=>{const li=document.createElement('li');li.innerHTML=h;el.appendChild(li);};
+let keys=null,pub=null;
+async function reg(){keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);const raw=await crypto.subtle.exportKey('raw',keys.publicKey);pub=keys.publicKey;
+ add(P,'<b>Made a key pair.</b> Private key stays here and cannot be exported.');
+ add(S,'<b>Stored public key</b> for you: '+b64(raw).slice(0,28)+'\u2026');
+ document.getElementById('reg').disabled=true;document.getElementById('login').disabled=false;document.getElementById('phish').disabled=false;}
+async function signin(origin){const ch=crypto.getRandomValues(new Uint8Array(32));
+ add(S,'<b>Challenge</b> sent: '+b64(ch).slice(0,22)+'\u2026');
+ const data=enc.encode(JSON.stringify({type:'webauthn.get',challenge:b64(ch),origin}));
+ const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keys.privateKey,data);
+ add(P,'<b>Signed</b> the challenge for origin <b>'+origin+'</b>.');
+ const expected=enc.encode(JSON.stringify({type:'webauthn.get',challenge:b64(ch),origin:'https://example.com'}));
+ const ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,sig,expected);
+ add(S,ok?'<b>Verified.</b> Signed in. No password crossed the network.':'<span class="bad"><b>Rejected.</b> The signature covers '+origin+', not https://example.com. The phishing site gets nothing usable.</span>');}
+document.getElementById('reg').onclick=reg;
+document.getElementById('login').onclick=()=>signin('https://example.com');
+document.getElementById('phish').onclick=()=>signin('https://examp1e.com');
+document.getElementById('reset').onclick=()=>{P.innerHTML='';S.innerHTML='';keys=pub=null;document.getElementById('reg').disabled=false;document.getElementById('login').disabled=true;document.getElementById('phish').disabled=true;};
+})();
+</script>
+</body>
+</html>

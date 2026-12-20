@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dart isolates | Aniket Bhosale</title>
+<meta name="description" content="Flutter draws its interface on one thread. Heavy work on that thread freezes the app, so it belongs on a background isolate. Getting our code there without a rewrite is the subject of my FlutterCon talk.">
+<meta name="theme-color" content="#1F2BD1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/project.css">
+<style>.stage{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:center}.meter{font-size:15px;color:var(--haze)}.meter b{color:#fff}.frames{display:flex;gap:2px;height:46px;align-items:end;margin-top:10px}.frames i{flex:1;background:#FFE14A;min-height:2px}@media(max-width:820px){.stage{grid-template-columns:1fr}}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../../">Aniket Bhosale</a><a href="../../#stack">All work</a></div>
+  <header class="title">
+    <p class="kicker">Allthenticate, 2025. Talk at FlutterCon NYC 2025.</p>
+    <h1>Dart isolates</h1>
+    <p class="lede">Flutter draws its interface on one thread. Heavy work on that thread freezes the app, so it belongs on a background isolate. Getting our code there without a rewrite is the subject of my FlutterCon talk.</p>
+  </header>
+  <section class="demo" aria-label="Interactive demo">
+    <h2>Try it</h2>
+    <p class="how">The ball is animated by the main thread, the way Flutter draws your UI. Run the same 1.5 seconds of work on the main thread, then on a background worker (the browser's version of an isolate).</p>
+    <div class="stage">
+      <canvas id="cv" height="220" aria-label="Animation driven by the main thread"></canvas>
+      <div>
+        <div class="row"><button class="btn" id="main">Work on the main thread</button><button class="btn ghost" id="bg">Work on a background isolate</button></div>
+        <p class="meter" role="status" aria-live="polite" id="m" style="margin-top:16px">Frame times, last 2 seconds. Tall bars are frozen frames.</p>
+        <div class="frames" id="fr" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+  <section class="story">
+    <div>
+      <h2>How it works</h2>
+      <p>Each Dart isolate has its own memory and its own event loop, and isolates talk only by passing messages. That makes them safe, but it also means code written for the main isolate, with its plugins and singletons, cannot simply be moved.</p>
+      <p>I found a way to start isolates at custom entrypoints with the app's dependencies wired in, so existing code ran in the background without a refactor of 20,000+ lines. That saved more than three months of work.</p>
+      <p>Then I wrote a type-safe RPC code generator for calls between isolates, which removed about 70% of the hand-written message-passing code.</p>
+    </div>
+    <div>
+      <h2>What I built</h2>
+      <ul class="facts">
+        <li><strong>Custom isolate entrypoints</strong>: avoided refactoring 20k+ lines, saved 3+ months.</li>
+        <li>Presented at <strong>FlutterCon NYC 2025</strong> (<a href="https://youtu.be/8Od7C8IOas0?t=1916">watch the talk</a>).</li>
+        <li><strong>Type-safe cross-isolate RPC code generator</strong>, about 70% less boilerplate; selected to speak on it at FlutterCon USA 2026.</li>
+        <li>Split the production app into foreground and background isolates (Dec 2025 to Feb 2026).</li>
+      </ul>
+    </div>
+  </section>
+  <nav class="next" aria-label="More projects">
+    <a href="../passkeys/"><span>Previous</span>Passkeys and FIDO2</a>
+    <a href="../mission-control/" style="text-align:right"><span>Next</span>Mission Control</a>
+  </nav>
+</div>
+<script>
+(()=>{
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),fr=document.getElementById('fr'),m=document.getElementById('m');
+function size(){const w=cv.clientWidth;cv.width=w*devicePixelRatio;cv.height=220*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}size();addEventListener('resize',size);
+const times=[];let last=performance.now(),t0=last;
+for(let i=0;i<60;i++){const b=document.createElement('i');fr.appendChild(b);}
+function frame(t){const dt=t-last;last=t;times.push(dt);if(times.length>60)times.shift();
+ const W=cv.clientWidth,ph=(t-t0)/700;ctx.clearRect(0,0,W,220);ctx.strokeStyle='rgba(255,255,255,.18)';ctx.beginPath();ctx.moveTo(20,110);ctx.lineTo(W-20,110);ctx.stroke();
+ const x=20+(W-40)*(0.5+0.5*Math.sin(ph));ctx.fillStyle='#FFE14A';ctx.beginPath();ctx.arc(x,110,22,0,7);ctx.fill();
+ [...fr.children].forEach((b,i)=>{const v=times[i]||16;b.style.height=Math.min(46,v/1600*46+2)+'px';});
+ requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+function work(ms){const end=performance.now()+ms;let n=0;while(performance.now()<end){n+=Math.sqrt(n+1);}return n;}
+document.getElementById('main').onclick=()=>{m.innerHTML='<b>Main thread busy.</b> Nothing can be drawn until it finishes.';setTimeout(()=>{work(1500);m.innerHTML='<b>Done, after a 1.5 second freeze.</b> On a phone that is a stuck screen.';},30);};
+const src='onmessage=e=>{const end=performance.now()+e.data;let n=0;while(performance.now()<end){n+=Math.sqrt(n+1);}postMessage(n);}';
+const worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+document.getElementById('bg').onclick=()=>{m.innerHTML='<b>Background isolate busy.</b> The ball keeps moving.';worker.postMessage(1500);};
+worker.onmessage=()=>{m.innerHTML='<b>Done, with no dropped frames.</b> The result came back as a message.';};
+})();
+</script>
+</body>
+</html>

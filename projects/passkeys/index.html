@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Passkeys and FIDO2 | Aniket Bhosale</title>
-<meta name="description" content="As an intern I built a FIDO2 authenticator inside a phone app and kept at it until it passed Google's CTAP2 conformance tests. It now backs passkeys on iOS and Android and SSH keys on three desktop systems.">
+<meta name="description" content="As an intern I built a FIDO2 authenticator inside a phone app and kept at it until it passed the FIDO Alliance's conformance testing and was FIDO Certified. It now backs passkeys on iOS and Android and SSH keys on three desktop systems.">
 <meta name="theme-color" content="#1F2BD1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@
   <header class="title">
     <p class="kicker">Allthenticate, 2023 to 2026</p>
     <h1>Passkeys and FIDO2</h1>
-    <p class="lede">As an intern I built a FIDO2 authenticator inside a phone app and kept at it until it passed Google's CTAP2 conformance tests. It now backs passkeys on iOS and Android and SSH keys on three desktop systems.</p>
+    <p class="lede">As an intern I built a FIDO2 authenticator inside a phone app and kept at it until it passed the FIDO Alliance's conformance testing and was FIDO Certified. It now backs passkeys on iOS and Android and SSH keys on three desktop systems.</p>
   </header>
   <section class="demo" aria-label="Interactive demo">
     <h2>Try it</h2>
@@ -34,13 +34,13 @@
       <h2>How it works</h2>
       <p>A passkey is a key pair. The private key never leaves the authenticator; the website stores only the public key. To sign in, the site sends a random challenge and the authenticator signs it together with the site's origin.</p>
       <p>That origin is the reason passkeys resist phishing. A look-alike site can relay the challenge, but the signature covers the origin the authenticator actually saw, so the real site rejects it. There is no password or code for anyone to steal.</p>
-      <p>CTAP2 is the protocol between authenticator and client. Getting registration, assertion, PIN handling and extensions exactly right is what Google's conformance tests check.</p>
+      <p>CTAP2 is the protocol between authenticator and client. Getting registration, assertion, PIN handling and extensions exactly right is what the FIDO Alliance's conformance tests check before certifying an authenticator.</p>
     </div>
     <div>
       <h2>What I built</h2>
       <ul class="facts">
         <li>Built the <strong>FIDO2/CTAP2 authenticator</strong> as an intern in 2023: registration, assertion, credential selection.</li>
-        <li><strong>Passed Google's CTAP2 conformance tests.</strong></li>
+        <li><strong>FIDO Certified</strong> after passing the FIDO Alliance's conformance testing.</li>
         <li>Added clientPIN, hmac-secret, credProtect and credential management (2024).</li>
         <li><strong>Hardware-bound passkeys</strong> via iOS and Android credential providers, plus SSH security keys served from the phone to Linux, macOS and Windows.</li>
       </ul>

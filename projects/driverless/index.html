@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driverless racing | Aniket Bhosale</title>
+<meta name="description" content="At university I founded our Formula Student team's driverless division, led ten people, and built the software that let the car see cones and know where it was.">
+<meta name="theme-color" content="#1F2BD1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/project.css">
+<style>.ctl{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;margin-top:14px}.ctl label{font-size:15px;color:var(--haze)}.ctl input[type=range]{accent-color:#FFE14A;width:180px;vertical-align:middle}.err{display:flex;gap:30px;flex-wrap:wrap;margin-top:12px}.err div{font-size:15px;color:var(--haze)}.err b{display:block;font-size:clamp(26px,3vw,40px);color:#fff;font-variation-settings:'wdth' 62;font-weight:800}.err .y b{color:#FFE14A}.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--haze);margin-top:8px}.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../../">Aniket Bhosale</a><a href="../../#stack">All work</a></div>
+  <header class="title">
+    <p class="kicker">Orion Racing India, KJSCE, 2020 to 2021</p>
+    <h1>Driverless racing</h1>
+    <p class="lede">At university I founded our Formula Student team's driverless division, led ten people, and built the software that let the car see cones and know where it was.</p>
+  </header>
+  <section class="demo" aria-label="Interactive demo">
+    <h2>Try it</h2>
+    <p class="how">The car only knows its wheel speed and steering, which are noisy, so dead reckoning drifts. An extended Kalman filter (EKF) fixes the estimate every time the car detects a cone whose position it knows. Turn detections off and watch it drift.</p>
+    <canvas id="cv" height="420" aria-label="Car on a cone track"></canvas>
+    <div class="key"><span><i style="background:#fff"></i>True path</span><span><i style="background:rgba(255,255,255,.4)"></i>Dead reckoning</span><span><i style="background:#FFE14A"></i>EKF estimate</span></div>
+    <div class="err" role="status" aria-live="polite"><div>Dead-reckoning error<b id="e1">0.0 m</b></div><div class="y">EKF error<b id="e2">0.0 m</b></div></div>
+    <div class="ctl"><label><input type="checkbox" id="det" checked> Use cone detections</label><label>Sensor noise <input type="range" id="noise" min="0.2" max="3" step="0.1" value="1"></label><button class="btn ghost" id="reset">Reset lap</button></div>
+  </section>
+  <section class="story">
+    <div>
+      <h2>How it works</h2>
+      <p>An EKF keeps a best guess of the car's position and heading plus a covariance: how unsure it is, drawn here as the ellipse. Each tick it predicts the next pose from wheel odometry, and the ellipse grows.</p>
+      <p>When the perception system detects a cone, the filter compares the measured range and bearing with where that cone should appear from the predicted pose, and corrects the pose in proportion to how much it trusts each. The ellipse shrinks again.</p>
+      <p>This demo localizes against cones whose positions are known. On the real car we ran EKF SLAM, which estimates the cone map and the car's pose together, fed by YOLOv5 cone detection on camera and clustering on LiDAR.</p>
+    </div>
+    <div>
+      <h2>What I built</h2>
+      <ul class="facts">
+        <li><strong>Founded and led a 10-person driverless team</strong> within the Formula Student team.</li>
+        <li>Built the <strong>ROS</strong> autonomy stack: <strong>YOLOv5</strong> cone detection, LiDAR clustering, <strong>EKF SLAM</strong> fusing camera, LiDAR and GPS.</li>
+        <li>Developed and tested in Unreal Engine simulation, for the team's own car.</li>
+      </ul>
+    </div>
+  </section>
+  <nav class="next" aria-label="More projects">
+    <a href="../windows-ble-driver/"><span>Previous</span>Windows Bluetooth driver</a>
+    <a href="../greensat/" style="text-align:right"><span>Next</span>GreenSat</a>
+  </nav>
+</div>
+<script>
+(()=>{
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let W=0,H=420;
+function size(){W=cv.clientWidth;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}size();
+const g=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+const P=s=>{const a=W*0.38,b=H*0.34;return[W/2+a*Math.cos(s)+a*0.18*Math.cos(3*s),H/2+b*Math.sin(s)];};
+let cones=[];function build(){cones=[];for(let i=0;i<34;i++){const s=i/34*2*Math.PI,[x,y]=P(s),[x2,y2]=P(s+1e-3);const n=Math.hypot(x2-x,y2-y);const nx=-(y2-y)/n,ny=(x2-x)/n;cones.push({x:x+nx*26,y:y+ny*26,c:'#fff'},{x:x-nx*26,y:y-ny*26,c:'#FFE14A'});}}
+let s,truth,dr,X,C,trT,trD,trE;const dt=1/30;
+function reset(){build();s=0;const[x,y]=P(0),[x2,y2]=P(0.01);const th=Math.atan2(y2-y,x2-x);truth={x,y,t:th};dr={...truth};X=[x,y,th];C=[[4,0,0],[0,4,0],[0,0,0.01]];trT=[];trD=[];trE=[];}
+const mm=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>s+v*B[k][j],0))),tr=A=>A[0].map((_,j)=>A.map(r=>r[j])),add=(A,B)=>A.map((r,i)=>r.map((v,j)=>v+B[i][j]));
+function inv2(M){const d=M[0][0]*M[1][1]-M[0][1]*M[1][0];return[[M[1][1]/d,-M[0][1]/d],[-M[1][0]/d,M[0][0]/d]];}
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function step(){const ds=0.0045;s+=ds;const[x,y]=P(s),[x2,y2]=P(s+0.01);const th=Math.atan2(y2-y,x2-x);const v=Math.hypot(x-truth.x,y-truth.y)/dt,w=wrap(th-truth.t)/dt;truth={x,y,t:th};
+ const vm=v*(1+g()*0.04+0.03),wm=w+g()*0.05+0.06;
+ dr.x+=vm*Math.cos(dr.t)*dt;dr.y+=vm*Math.sin(dr.t)*dt;dr.t+=wm*dt;
+ // EKF predict
+ const t0=X[2];X=[X[0]+vm*Math.cos(t0)*dt,X[1]+vm*Math.sin(t0)*dt,t0+wm*dt];
+ const F=[[1,0,-vm*Math.sin(t0)*dt],[0,1,vm*Math.cos(t0)*dt],[0,0,1]];C=add(mm(mm(F,C),tr(F)),[[0.6,0,0],[0,0.6,0],[0,0,0.0009]]);
+ const seen=[];if(document.getElementById('det').checked){const nz=+document.getElementById('noise').value,sr=2.5*nz,sb=0.025*nz;
+  for(const c of cones){const dx=c.x-truth.x,dy=c.y-truth.y,r=Math.hypot(dx,dy),b=wrap(Math.atan2(dy,dx)-truth.t);if(r>150||Math.abs(b)>1.1)continue;
+   const zr=r+g()*sr,zb=b+g()*sb;const ex=c.x-X[0],ey=c.y-X[1],q=ex*ex+ey*ey,rq=Math.sqrt(q);const hr=rq,hb=wrap(Math.atan2(ey,ex)-X[2]);
+   const Hm=[[-ex/rq,-ey/rq,0],[ey/q,-ex/q,-1]];const S=add(mm(mm(Hm,C),tr(Hm)),[[sr*sr,0],[0,sb*sb]]);const K=mm(mm(C,tr(Hm)),inv2(S));
+   const y1=zr-hr,y2=wrap(zb-hb);X=X.map((v,i)=>v+K[i][0]*y1+K[i][1]*y2);const KH=mm(K,Hm);C=mm([[1-KH[0][0],-KH[0][1],-KH[0][2]],[-KH[1][0],1-KH[1][1],-KH[1][2]],[-KH[2][0],-KH[2][1],1-KH[2][2]]],C);seen.push(c);}}
+ trT.push([truth.x,truth.y]);trD.push([dr.x,dr.y]);trE.push([X[0],X[1]]);if(trT.length>600){trT.shift();trD.shift();trE.shift();}
+ if(s>2*Math.PI*1.98)reset();return seen;}
+function line(pts,col,w,dash){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.setLineDash([]);}
+function draw(seen){ctx.clearRect(0,0,W,H);for(const c of cones){ctx.fillStyle=c.c;ctx.beginPath();ctx.moveTo(c.x,c.y-6);ctx.lineTo(c.x+5,c.y+5);ctx.lineTo(c.x-5,c.y+5);ctx.fill();}
+ ctx.strokeStyle='rgba(255,225,74,.35)';ctx.lineWidth=1;for(const c of seen){ctx.beginPath();ctx.moveTo(X[0],X[1]);ctx.lineTo(c.x,c.y);ctx.stroke();}
+ line(trD,'rgba(255,255,255,.4)',2,[5,6]);line(trT,'#fff',2);line(trE,'#FFE14A',3);
+ // covariance ellipse
+ const a=C[0][0],b=C[0][1],d=C[1][1],tm=(a+d)/2,dt2=Math.sqrt(Math.max(0,(a-d)*(a-d)/4+b*b)),l1=tm+dt2,l2=tm-dt2,ang=0.5*Math.atan2(2*b,a-d);
+ ctx.strokeStyle='#FFE14A';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(X[0],X[1],2*Math.sqrt(Math.max(l1,0.1)),2*Math.sqrt(Math.max(l2,0.1)),ang,0,7);ctx.stroke();
+ ctx.save();ctx.translate(truth.x,truth.y);ctx.rotate(truth.t);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-8,7);ctx.lineTo(-8,-7);ctx.fill();ctx.restore();
+ const m=0.05;document.getElementById('e1').textContent=(Math.hypot(dr.x-truth.x,dr.y-truth.y)*m).toFixed(1)+' m';document.getElementById('e2').textContent=(Math.hypot(X[0]-truth.x,X[1]-truth.y)*m).toFixed(1)+' m';}
+addEventListener('resize',()=>{size();reset();});document.getElementById('reset').onclick=reset;reset();
+let last=performance.now(),acc=0;function loop(t){acc+=t-last;last=t;let seen=[];while(acc>33){seen=step();acc-=33;}draw(seen);requestAnimationFrame(loop);}requestAnimationFrame(loop);
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ce70b1d83a6c4ca6bdf4d7d8f409ba33"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

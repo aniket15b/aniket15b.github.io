@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreenSat | Aniket Bhosale</title>
+<meta name="description" content="GreenSat turns satellite images into advice for farmers about their land. I built its Flutter app for the agritech startup behind it, and it reached 1,500+ people a day.">
+<meta name="theme-color" content="#1F2BD1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/project.css">
+<style>.ctl{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;margin-top:14px}.ctl label{font-size:15px;color:var(--haze)}.ctl input[type=range]{accent-color:#FFE14A;width:220px;vertical-align:middle}.tip{margin-top:12px;font-size:17px;min-height:1.6em}.ramp{height:10px;border-radius:5px;background:linear-gradient(90deg,#7a4a1c,#c9a14a,#f2e36b,#7fc74b,#1f7a2e);margin-top:10px}.rampl{display:flex;justify-content:space-between;font-size:13px;color:var(--haze)}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../../">Aniket Bhosale</a><a href="../../#stack">All work</a></div>
+  <header class="title">
+    <p class="kicker">Built through Cubyne, my consultancy, 2020 to 2021</p>
+    <h1>GreenSat</h1>
+    <p class="lede">GreenSat turns satellite images into advice for farmers about their land. I built its Flutter app for the agritech startup behind it, and it reached 1,500+ people a day.</p>
+  </header>
+  <section class="demo" aria-label="Interactive demo">
+    <h2>Try it</h2>
+    <p class="how">A made-up patch of farmland seen from orbit. Satellites see near-infrared light, which healthy leaves reflect strongly. Switch to NDVI, the standard vegetation index, scrub through the season, and hover a field to read it.</p>
+    <canvas id="cv" height="380" aria-label="Synthetic farmland from a satellite"></canvas>
+    <div class="ramp" aria-hidden="true"></div><div class="rampl"><span>bare soil</span><span>stressed</span><span>healthy crop</span></div>
+    <div class="tip" id="tip" role="status" aria-live="polite">Hover or tap a field.</div>
+    <div class="ctl"><div class="row"><button class="btn" id="ndvi">Show NDVI</button><button class="btn ghost" id="rgb">Show true color</button></div><label>Week of season <input type="range" id="wk" min="0" max="20" value="9"> <span id="wkv">9</span></label></div>
+  </section>
+  <section class="story">
+    <div>
+      <h2>How it works</h2>
+      <p>NDVI compares two bands a satellite records: near-infrared (NIR) and red. NDVI = (NIR − red) / (NIR + red). Healthy leaves absorb red and reflect NIR, so they score high; bare soil and stressed crops score low.</p>
+      <p>Comparing a field with itself across weeks, or with its neighbours, shows where a crop is falling behind long before it is visible from the ground. That is the kind of signal that lets a farmer, a buyer or an insurer act early.</p>
+      <p>The startup's platform connected farmers with buyers, banks and insurers, and the app was free for farmers. This demo uses made-up fields, not GreenSat's data.</p>
+    </div>
+    <div>
+      <h2>What I built</h2>
+      <ul class="facts">
+        <li>Built the <strong>Flutter</strong> and Firebase app (357 commits) for GreenSat, a <strong>YourStory Tech50</strong> agritech startup.</li>
+        <li>Reached <strong>1,500+ daily active users</strong>; still listed on the App Store years later.</li>
+        <li>Delivered through <strong>Cubyne</strong>, the software consultancy I founded in 2020.</li>
+      </ul>
+    </div>
+  </section>
+  <nav class="next" aria-label="More projects">
+    <a href="../driverless/"><span>Previous</span>Driverless racing</a>
+    <a href="../proximity-unlock/" style="text-align:right"><span>Next</span>Proximity unlock</a>
+  </nav>
+</div>
+<script>
+(()=>{
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),tip=document.getElementById('tip'),wk=document.getElementById('wk');let W=0,H=380,mode='ndvi';
+function size(){W=cv.clientWidth;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}size();
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const fields=[];const cols=8,rows=5;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const kind=rnd();fields.push({c,r,crop:kind<0.15?'fallow':kind<0.55?'wheat':kind<0.85?'cotton':'sugarcane',stress:rnd()<0.25?0.25+rnd()*0.35:0,sow:Math.floor(rnd()*4),id:r*cols+c+1});}
+const noise=[];for(let i=0;i<4000;i++)noise.push(rnd()-0.5);
+function bands(f,w,k){if(f.crop==='fallow')return{nir:0.25+0.03*noise[k%4000],red:0.2+0.02*noise[(k*7)%4000]};const g=Math.max(0,Math.min(1,(w-f.sow)/8))*(1-f.stress)*(w>17?Math.max(0.3,1-(w-17)*0.2):1);const v=g*(0.9+0.15*noise[k%4000]);return{nir:0.25+0.45*v,red:0.2-0.15*v};}
+const ramp=[[0,[122,74,28]],[0.25,[201,161,74]],[0.45,[242,227,107]],[0.65,[127,199,75]],[0.85,[31,122,46]]];
+function col(n){const t=Math.max(0,Math.min(0.85,n));for(let i=1;i<ramp.length;i++)if(t<=ramp[i][0]){const[a,ca]=ramp[i-1],[b,cb]=ramp[i];const u=(t-a)/(b-a);return'rgb('+ca.map((v,j)=>Math.round(v+(cb[j]-v)*u)).join(',')+')';}return'rgb(31,122,46)';}
+function geom(){const pad=10,fw=(W-pad*2)/cols,fh=(H-pad*2)/rows;return{pad,fw,fh};}
+function draw(){const{pad,fw,fh}=geom(),w=+wk.value;ctx.fillStyle='#3b2f22';ctx.fillRect(0,0,W,H);
+ fields.forEach(f=>{const x0=pad+f.c*fw,y0=pad+f.r*fh,cell=6;let k=f.id*97;for(let y=y0+2;y<y0+fh-2;y+=cell)for(let x=x0+2;x<x0+fw-2;x+=cell){k++;const b=bands(f,w,k),n=(b.nir-b.red)/(b.nir+b.red);
+  ctx.fillStyle=mode==='ndvi'?col(n):'rgb('+Math.round(120-60*(b.nir-0.25)/0.45)+','+Math.round(95+60*(b.nir-0.25)/0.45)+','+Math.round(60-20*(b.nir-0.25)/0.45)+')';ctx.fillRect(x,y,cell,cell);}});
+ ctx.strokeStyle='rgba(255,255,255,.25)';for(let c=0;c<=cols;c++){ctx.beginPath();ctx.moveTo(pad+c*fw,pad);ctx.lineTo(pad+c*fw,H-pad);ctx.stroke();}for(let r=0;r<=rows;r++){ctx.beginPath();ctx.moveTo(pad,pad+r*fh);ctx.lineTo(W-pad,pad+r*fh);ctx.stroke();}}
+function avg(f){const w=+wk.value;let s=0,n=0;for(let k=f.id*97;k<f.id*97+200;k++){const b=bands(f,w,k);s+=(b.nir-b.red)/(b.nir+b.red);n++;}return s/n;}
+const pick=e=>{const r=cv.getBoundingClientRect(),{pad,fw,fh}=geom();const c=Math.floor((e.clientX-r.left-pad)/fw),rr=Math.floor((e.clientY-r.top-pad)/fh);const f=fields.find(f=>f.c===c&&f.r===rr);if(!f)return;const n=avg(f);
+ const verdict=f.crop==='fallow'?'bare soil, nothing growing':n>0.55?'healthy':n>0.3?(f.stress?'falling behind its neighbours: worth a visit':'early growth'):'sparse or stressed';
+ tip.innerHTML='<b>Field '+f.id+'</b>, '+f.crop+': NDVI <b>'+n.toFixed(2)+'</b>, '+verdict+'.';};cv.addEventListener('pointermove',pick);cv.addEventListener('pointerdown',pick);
+wk.oninput=()=>{document.getElementById('wkv').textContent=wk.value;draw();};
+document.getElementById('ndvi').onclick=()=>{mode='ndvi';draw();};document.getElementById('rgb').onclick=()=>{mode='rgb';draw();};
+addEventListener('resize',()=>{size();draw();});draw();
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ce70b1d83a6c4ca6bdf4d7d8f409ba33"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

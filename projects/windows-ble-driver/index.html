@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows Bluetooth driver | Aniket Bhosale</title>
+<meta name="description" content="On PCs with Realtek Bluetooth radios, phones could not connect to our desktop agent at all. I wrote a Windows filter driver that fixed it, and those PCs now connect over the faster LE 2M PHY.">
+<meta name="theme-color" content="#1F2BD1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/project.css">
+<style>.phy{display:grid;grid-template-columns:7rem 1fr 6rem;gap:10px 16px;align-items:center;margin:8px 0 22px}.phy .lab{font-weight:700}.track{height:30px;background:rgba(0,0,0,.2);border-radius:4px;position:relative;overflow:hidden}.track i{position:absolute;left:0;top:0;bottom:0;background:#FFE14A;width:0}.track.one i{background:rgba(255,255,255,.7)}.us{font-variant-numeric:tabular-nums;text-align:right}.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.box{background:rgba(0,0,0,.18);border-radius:6px;padding:16px}.box h3{margin:0 0 10px;font-size:18px}.log{list-style:none;margin:10px 0 0;padding:0;font-size:14px;min-height:150px}.log li{padding:6px 0;border-top:1px solid rgba(255,255,255,.14)}.ok{color:#FFE14A}.bad{color:#ff9a8a}@media(max-width:820px){.two{grid-template-columns:1fr}}</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="../../">Aniket Bhosale</a><a href="../../#stack">All work</a></div>
+  <header class="title">
+    <p class="kicker">Allthenticate, 2026</p>
+    <h1>Windows Bluetooth driver</h1>
+    <p class="lede">On PCs with Realtek Bluetooth radios, phones could not connect to our desktop agent at all. I wrote a Windows filter driver that fixed it, and those PCs now connect over the faster LE 2M PHY.</p>
+  </header>
+  <section class="demo" aria-label="Interactive demo">
+    <h2>Try it</h2>
+    <p class="how">Bluetooth LE can send bits at 1 or 2 million symbols a second (the PHY). Send the same 244-byte packet on each and compare how long the radio is busy. Then try connecting with and without the filter driver.</p>
+    <div class="row"><button class="btn" id="send">Send a 244-byte packet</button></div>
+    <div class="phy" aria-live="polite">
+      <span class="lab">LE 1M</span><div class="track one"><i id="b1"></i></div><span class="us" id="t1">&nbsp;</span>
+      <span class="lab">LE 2M</span><div class="track"><i id="b2"></i></div><span class="us" id="t2">&nbsp;</span>
+    </div>
+    <div class="two">
+      <div class="box"><h3>Realtek PC, stock drivers</h3><button class="btn ghost" id="c1">Connect phone</button><ul class="log" id="l1"></ul></div>
+      <div class="box"><h3>Realtek PC, with my filter driver</h3><button class="btn" id="c2">Connect phone</button><ul class="log" id="l2"></ul></div>
+    </div>
+    <p class="small" style="margin-top:14px">The connection panels illustrate the before and after we saw in the field; they do not simulate the radio itself.</p>
+  </section>
+  <section class="story">
+    <div>
+      <h2>How it works</h2>
+      <p>Airtime is simple arithmetic: a packet is preamble, access address, header, payload and CRC, about 254 bytes here. At 1 Mbps each byte takes 8 microseconds; at 2 Mbps, 4. Halving airtime means faster transfers, fewer collisions, and less battery spent with the radio on.</p>
+      <p>A Windows filter driver sits in the driver stack next to the vendor's Bluetooth driver and can inspect or adjust what passes between Windows and the radio, without replacing either. That let us fix one radio's behaviour for our app without touching the rest of the system.</p>
+      <p>Drivers on modern Windows must be signed by Microsoft. I set up attestation signing in our CI so every build of the driver ships signed.</p>
+    </div>
+    <div>
+      <h2>What I built</h2>
+      <ul class="facts">
+        <li>PCs with <strong>Realtek</strong> Bluetooth radios went from <strong>unable to connect at all</strong> to connecting over the <strong>LE 2M PHY</strong>.</li>
+        <li>Windows <strong>filter driver</strong>, attestation-signed automatically in CI.</li>
+        <li>Part of a cross-platform desktop agent that unlocks Windows, macOS and Linux by phone proximity.</li>
+      </ul>
+    </div>
+  </section>
+  <nav class="next" aria-label="More projects">
+    <a href="../mission-control/"><span>Previous</span>Mission Control</a>
+    <a href="../driverless/" style="text-align:right"><span>Next</span>Driverless racing</a>
+  </nav>
+</div>
+<script>
+(()=>{
+const bytes1=1+4+2+244+3, bytes2=2+4+2+244+3; const us1=bytes1*8, us2=bytes2*4;
+document.getElementById('send').onclick=()=>{const b1=document.getElementById('b1'),b2=document.getElementById('b2');b1.style.transition=b2.style.transition='none';b1.style.width=b2.style.width='0';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{b1.style.transition='width '+(us1/1000)+'s linear';b2.style.transition='width '+(us2/1000)+'s linear';b1.style.width='100%';b2.style.width=(us2/us1*100)+'%';}));
+ setTimeout(()=>document.getElementById('t2').textContent=us2+' \u00b5s',us2);setTimeout(()=>document.getElementById('t1').textContent=us1+' \u00b5s',us1);};
+function run(list,steps){list.innerHTML='';steps.forEach(([ms,cls,txt])=>setTimeout(()=>{const li=document.createElement('li');li.className=cls;li.textContent=txt;list.appendChild(li);},ms));}
+document.getElementById('c1').onclick=()=>run(document.getElementById('l1'),[[0,'','Phone advertising, PC scanning'],[500,'','Connection request sent'],[1300,'bad','Connection failed'],[1800,'','Retrying'],[2600,'bad','Connection failed'],[3100,'bad','Gave up: the phone cannot unlock this PC']]);
+document.getElementById('c2').onclick=()=>run(document.getElementById('l2'),[[0,'','Phone advertising, PC scanning'],[500,'','Connection request sent'],[1100,'ok','Connected'],[1500,'ok','PHY updated to LE 2M'],[1900,'ok','Secure session up: PC unlocks when you walk up']]);
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ce70b1d83a6c4ca6bdf4d7d8f409ba33"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

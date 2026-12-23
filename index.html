@@ -6,6 +6,9 @@
 <title>Aniket Bhosale</title>
 <meta name="description" content="Aniket Bhosale builds systems end to end, from Bluetooth radios to phone apps, cryptographic recovery and AI agent tooling.">
 <meta name="theme-color" content="#1F2BD1">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
@@ -53,6 +56,8 @@
   .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 88px 0 22px; border-bottom: 3px solid var(--ink); }
   .section-head h2 { margin: 0; font-size: clamp(30px, 3.4vw, 46px); font-weight: 800; font-variation-settings: "wdth" 112; letter-spacing: -0.02em; line-height: 1; }
   .section-head p { margin: 0; color: rgba(14,20,70,0.62); font-size: 16px; max-width: 24em; text-align: right; }
+  .section-head .who { max-width: none; }
+  .who span { display: block; text-wrap: balance; }
   .layer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; align-items: start; padding: 26px clamp(0px, 1vw, 12px); border-bottom: 1px solid rgba(14,20,70,0.22); transition: background-color .18s ease, color .18s ease; }
   .layer h3 { margin: 0; font-weight: 900; font-variation-settings: "wdth" 125; font-size: clamp(34px, 5.4vw, 82px); line-height: 0.9; letter-spacing: -0.035em; }
   .layer p { margin: 0; font-size: 18px; max-width: 32em; }
@@ -86,6 +91,7 @@
     .trio > div, .trio > div + div { padding: 26px 0; border-left: 0; border-top: 1px solid rgba(14,20,70,0.22); }
     .section-head { flex-direction: column; align-items: flex-start; }
     .section-head p { text-align: left; }
+    .section-head .who { font-size: 15px; }
     .readout { flex-direction: column; align-items: flex-start; }
     .dbm { text-align: left; }
   }
@@ -163,7 +169,7 @@
   <div class="wrap" id="more">
     <div class="section-head">
       <h2>Talks, resume, contact</h2>
-      <p>Lead Software Engineer at Allthenticate, Houston. MS in Computer Science, Arizona State.</p>
+      <p class="who"><span>Lead Software Engineer at Allthenticate, Houston.</span> <span>MS in Computer Science, Arizona State.</span></p>
     </div>
     <div class="trio">
       <div>
